@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroPulse - Cognitive Training</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="neuro-background">
+    <div class="pulse-orbit"></div>
+    <div class="pulse-orbit"></div>
+    <div class="pulse-orbit"></div>
+
+    <!-- Hanging Objects -->
+    <div class="hanging-objects">
+      <div class="hanging-heart">
+        <div class="rope"></div>
+        <div class="heart"></div>
+      </div>
+      <div class="hanging-heart">
+        <div class="rope"></div>
+        <div class="heart"></div>
+      </div>
+      <div class="hanging-brain">
+        <div class="rope"></div>
+        <div class="brain"></div>
+      </div>
+      <div class="hanging-brain">
+        <div class="rope"></div>
+        <div class="brain"></div>
+      </div>
+    </div>
+    
+    <!-- Animated Hearts and Brains -->
+    <div class="floating-objects">
+      <div class="heart-object" style="top:15%; left:8%; animation-delay: 0s;"></div>
+      <div class="brain-object" style="top:65%; left:88%; animation-delay: 1.5s;"></div>
+      <div class="heart-object" style="top:75%; left:12%; animation-delay: 3s;"></div>
+      <div class="brain-object" style="top:35%; left:75%; animation-delay: 4.5s;"></div>
+      <div class="heart-object" style="top:85%; left:80%; animation-delay: 6s;"></div>
+      <div class="brain-object" style="top:25%; left:20%; animation-delay: 7.5s;"></div>
+    </div>
+    
+    <div class="floating-neurons">
+      <div class="neuron-node" style="top:20%; left:10%"></div>
+      <div class="neuron-node" style="top:60%; left:85%"></div>
+      <div class="neuron-node" style="top:80%; left:15%"></div>
+      <div class="neuron-node" style="top:40%; left:70%"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Top Navigation -->
+    <div class="top-nav">
+      <button class="nav-btn" id="rulesButton"><i class="fas fa-synapse"></i> RULES</button>
+      <button class="nav-btn" id="leaderboardButton"><i class="fas fa-chart-network"></i> LEADERBOARD</button>
+      <button class="nav-btn" id="levelsButton"><i class="fas fa-layer-group"></i> LEVELS</button>
+      <button class="nav-btn" id="logoutButton"><i class="fas fa-sign-out-alt"></i> LOGOUT</button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Stats -->
+      <div class="stats-section">
+        <div class="stats-header"><h3>COGNITIVE STATS</h3></div>
+        <div class="stats-container">
+          <div class="stat-item">
+            <div class="stat-icon"><i class="fas fa-fire"></i></div>
+            <div class="stat-details"><div class="stat-value" id="dayStreak">0</div><div class="stat-label">Day Streak</div></div>
+            <div class="stat-glow"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Section -->
+      <div class="center-section">
+        <div class="logo-title">
+          <div class="logo-pulse">
+            <img class="logo" src="assets/images/heartlogo.png" alt="NeuroPulse Logo">
+            <div class="pulse-ring"></div><div class="pulse-ring"></div>
+          </div>
+          <h1>NeuroPulse</h1>
+          <p class="tagline">Train Your Mind • Feel the Pulse</p>
+        </div>
+
+        <div class="daily-challenge">
+          <div class="challenge-header"><i class="fas fa-star"></i> DAILY CHALLENGE</div>
+          <div class="challenge-content">
+            <h3>Memory Match Challenge</h3>
+            <p>Test your memory skills with our daily pattern recognition game</p>
+          </div>
+          <button class="challenge-btn" id="startGameBtn">
+            <span class="btn-text">Start Game</span>
+            <div class="btn-glow"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio element moved outside script tag -->
+  <audio id="gameIntro" src="assets/sounds/gameintro.mp3" autoplay loop></audio>
+
+  <script>
+  // Stats Manager Class - Only Day Streak
+  class StatsManager {
+    constructor() {
+      this.user = JSON.parse(localStorage.getItem('user')) || {};
+      this.init();
+    }
+
+    init() {
+      // Load saved user data first
+      this.loadUserStats();
+      
+      // Only update streak if user hasn't played today
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const lastPlayed = this.user.lastPlayed ? new Date(this.user.lastPlayed) : null;
+      const lastPlayedMidnight = lastPlayed ? new Date(lastPlayed) : null;
+      if (lastPlayedMidnight) {
+        lastPlayedMidnight.setHours(0, 0, 0, 0);
+      }
+      
+      // If lastPlayed is not today, update the streak
+      if (!lastPlayedMidnight || lastPlayedMidnight.getTime() !== today.getTime()) {
+        this.updateDayStreak();
+      }
+      
+      this.updateUI();
+    }
+
+    // Update day streak based on consecutive days played
+    updateDayStreak() {
+      const today = new Date();
+      const lastPlayed = this.user.lastPlayed ? new Date(this.user.lastPlayed) : null;
+      
+      // Reset today's time to midnight for accurate date comparison
+      today.setHours(0, 0, 0, 0);
+      
+      if (!lastPlayed) {
+        // First time playing - start streak at 1
+        this.user.dayStreak = 1;
+      } else {
+        // Reset lastPlayed to midnight for accurate comparison
+        const lastPlayedMidnight = new Date(lastPlayed);
+        lastPlayedMidnight.setHours(0, 0, 0, 0);
+        
+        // Calculate difference in days
+        const timeDiff = today.getTime() - lastPlayedMidnight.getTime();
+        const daysDiff = Math.floor(timeDiff / (1000 * 3600 * 24));
+        
+        if (daysDiff === 1) {
+          // Played yesterday - continue streak
+          this.user.dayStreak = (this.user.dayStreak || 1) + 1;
+        } else if (daysDiff === 0) {
+          // Played today - keep current streak (don't increase)
+          this.user.dayStreak = this.user.dayStreak || 1;
+        } else {
+          // Missed one or more days - reset streak to 1
+          this.user.dayStreak = 1;
+        }
+      }
+      
+      // Always update lastPlayed to today
+      this.user.lastPlayed = today.toISOString();
+      this.saveUserData();
+    }
+
+    loadUserStats() {
+      const savedUser = JSON.parse(localStorage.getItem('user')) || {};
+      
+      // Merge saved data with current user object
+      this.user = {
+        ...this.user,
+        ...savedUser
+      };
+      
+      
+      this.user.dayStreak = Number(this.user.dayStreak) || 0;
+      
+      this.saveUserData();
+    }
+
+    // Save user data to localStorage
+    saveUserData() {
+      localStorage.setItem('user', JSON.stringify(this.user));
+    }
+
+    
+    updateUI() {
+      document.getElementById('dayStreak').textContent = this.user.dayStreak || '0';
+    }
+
+    // Get user stats for display
+    getStats() {
+      return {
+        dayStreak: this.user.dayStreak || 0
+      };
+    }
+
+    
+    getStreakInfo() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const lastPlayed = this.user.lastPlayed ? new Date(this.user.lastPlayed) : null;
+      const lastPlayedMidnight = lastPlayed ? new Date(lastPlayed) : null;
+      if (lastPlayedMidnight) {
+        lastPlayedMidnight.setHours(0, 0, 0, 0);
+      }
+      
+      return {
+        currentStreak: this.user.dayStreak || 0,
+        lastPlayed: this.user.lastPlayed,
+        today: today.toISOString(),
+        isTodayPlayed: lastPlayedMidnight && lastPlayedMidnight.getTime() === today.getTime()
+      };
+    }
+
+    // Reset all stats
+    resetStats() {
+      this.user.dayStreak = 0;
+      this.user.lastPlayed = null;
+      this.saveUserData();
+      this.updateUI();
+    }
+  }
+
+  // Initialize stats manager
+  let statsManager;
+
+  // Add event listeners for navigation buttons
+  document.getElementById('rulesButton').addEventListener('click', function() {
+    window.location.href = 'rules.html';
+  });
+ 
+  // Add event listener for leaderboard button
+  document.getElementById('leaderboardButton').addEventListener('click', function() {
+    window.location.href = 'leaderboard.html';
+  });
+
+  // Add event listener for levels button
+  document.getElementById('levelsButton').addEventListener('click', function() {
+    // Check if user is logged in
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user) {
+      alert('Please log in to access levels');
+      window.location.href = 'login.html';
+      return;
+    }
+    window.location.href = 'levels.html';
+  });
+
+  // Add event listener for logout button
+  document.getElementById('logoutButton').addEventListener('click', function() {
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+    alert('Logged out successfully');
+    window.location.href = 'login.html';
+  });
+
+  // Add event listener for start game button
+  document.getElementById('startGameBtn').addEventListener('click', function() {
+    // Check if user is logged in
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user) {
+      window.location.href = 'login.html';
+      return;
+    }
+    
+    // Update day streak when starting a game
+    statsManager.updateDayStreak();
+    statsManager.updateUI();
+    
+    // Redirect to game
+    window.location.href = 'patterns-game.html';
+  });
+
+  // Load user stats when page loads
+  document.addEventListener('DOMContentLoaded', function() {
+    statsManager = new StatsManager();
+    
+    // For debugging - log streak info
+    console.log('Streak Info:', statsManager.getStreakInfo());
+    
+    // Check if user is logged in and show/hide logout button
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user) {
+      document.getElementById('logoutButton').style.display = 'none';
+      // Redirect to login if not logged in
+      window.location.href = 'login.html';
+    } else {
+      document.getElementById('logoutButton').style.display = 'flex';
+    }
+  });
+  </script>
+
+</body>
+</html>

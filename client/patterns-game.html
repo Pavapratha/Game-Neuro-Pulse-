@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroPulse - Memory Card Game</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Comic Neue', 'Poppins', cursive;
+    }
+
+    body {
+      background: url('assets/images/background.png') no-repeat center center fixed;
+      background-size: cover;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    .game-container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.93);
+      border-radius: 18px;
+      border: 3px solid #00b4ff;
+      box-shadow: 0 6px 0 #0066cc, 0 12px 25px rgba(0,0,0,0.3);
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-header {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .game-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #ff6b9d, #00e5ff, #ffd700);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .level-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, #f0f8ff, #e0f7ff);
+      padding: 10px 15px;
+      border-radius: 12px;
+      border: 2px solid #00b4ff;
+      margin-bottom: 15px;
+    }
+
+    .level-display {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #0066cc;
+    }
+
+    .timer-display {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #ff6b9d;
+    }
+
+    .cards-remaining {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #00b4ff;
+    }
+
+    /* Game grid */
+    #gameBoard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      justify-content: center;
+      margin: 20px auto;
+      max-width: 500px;
+    }
+
+    .memory-card {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.5s;
+    }
+
+    .memory-card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .memory-card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%; 
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #ff6b9d, #00b4ff);
+      transform: rotateY(180deg);
+      border: 3px solid white;
+    }
+
+    .card-front img {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #00b4ff, #00e5ff);
+      color: white;
+      font-size: 1.8rem;
+      border: 3px solid white;
+      box-shadow: 0 4px 0 #0066cc;
+    }
+
+    .game-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .control-btn {
+      background: linear-gradient(135deg, #ff6b9d, #ff8eb4);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 10px 20px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 0 #ff4785;
+    }
+
+    .control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #ff4785;
+    }
+
+    .control-btn.secondary {
+      background: linear-gradient(135deg, #00b4ff, #00e5ff);
+      box-shadow: 0 4px 0 #0066cc;
+    }
+
+    .control-btn.secondary:hover {
+      box-shadow: 0 6px 0 #0066cc;
+    }
+
+    .game-message {
+      text-align: center;
+      margin: 15px 0;
+      font-weight: 900;
+      font-size: 1.1rem;
+      min-height: 25px;
+    }
+
+    .success {
+      color: #00b4ff;
+    }
+
+    .error {
+      color: #ff6b9d;
+    }
+
+    .level-complete {
+      background: linear-gradient(135deg, #00e5ff, #00b4ff);
+      color: white;
+      padding: 15px;
+      border-radius: 15px;
+      margin: 15px 0;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    @media(max-width:600px) {
+      #gameBoard {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      
+      .game-title {
+        font-size: 1.5rem;
+      }
+    }
+
+    @media(max-width:400px) {
+      #gameBoard {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="game-header">
+      <h1 class="game-title">NeuroPulse - Memory Challenge</h1>
+    </div>
+
+    <div class="level-info">
+      <div class="level-display">Level: <span id="currentLevel">1</span></div>
+      <div class="timer-display">Time: <span id="timerCount">60</span>s</div>
+      <div class="cards-remaining">Pairs: <span id="pairsCount">0</span>/<span id="totalPairs">0</span></div>
+    </div>
+
+    <div id="gameBoard"></div>
+
+    <div class="game-message" id="gameMessage">Find all matching pairs before time runs out!</div>
+
+    <div class="game-controls">
+      <button id="startBtn" class="control-btn"><i class="fas fa-play"></i> Start Level</button>
+      <button id="resetBtn" class="control-btn secondary"><i class="fas fa-redo"></i> Restart</button>
+      <button class="control-btn secondary" onclick="window.location.href='index.html'"><i class="fas fa-home"></i> Home</button>
+    </div>
+  </div>
+
+  <script>
+    class MemoryGame {
+      constructor() {
+        this.levels = [
+          { pairs: 4, time: 60, grid: '2x4' },    // Level 1 - 60 seconds
+          { pairs: 6, time: 60, grid: '3x4' },    // Level 2 - 60 seconds  
+          { pairs: 8, time: 60, grid: '4x4' },    // Level 3 - 60 seconds
+          { pairs: 10, time: 60, grid: '4x5' },  // Level 4 - 60 seconds
+          { pairs: 12, time: 60, grid: '4x6' }   // Level 5 - 60 seconds
+        ];
+        
+        // Check if user is logged in
+        this.checkLoginStatus();
+        
+        // Get current level based on user status
+        this.determineStartingLevel();
+        
+        this.cards = [];
+        this.flippedCards = [];
+        this.matchedPairs = 0;
+        this.totalPairs = 0;
+        this.gameStarted = false;
+        this.timer = null;
+        this.timeLeft = 0;
+        
+        this.initializeGame();
+      }
+
+      checkLoginStatus() {
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+          // Redirect to login if not logged in
+          window.location.href = 'login.html';
+          return;
+        }
+        this.user = user;
+        this.userEmail = user.email; // Store email for user-specific progress
+      }
+
+      determineStartingLevel() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const unlockedLevel = urlParams.get('unlockedLevel');
+        const challengeCompleted = urlParams.get('challengeCompleted');
+        
+        if (unlockedLevel && challengeCompleted) {
+          // Coming from challenge unlock
+          this.currentLevel = parseInt(unlockedLevel) - 1;
+          this.saveUserProgress();
+        } else {
+          // Get user-specific progress
+          const userProgress = this.getUserProgress();
+          
+          
+          if (!userProgress || userProgress.currentLevel === undefined) {
+            // New user - start from level 1
+            this.currentLevel = 0;
+            console.log('New user detected - starting from level 1');
+            
+            
+            this.initializeUserProgress();
+          } else {
+           
+            this.currentLevel = userProgress.currentLevel;
+            console.log('Existing user - continuing from level', this.currentLevel + 1);
+          }
+        }
+        
+        // Ensure current level is within bounds
+        if (this.currentLevel >= this.levels.length) {
+          this.currentLevel = this.levels.length - 1;
+        }
+      }
+
+      
+      getUserProgress() {
+        const userProgressData = JSON.parse(localStorage.getItem('userProgress')) || {};
+        return userProgressData[this.userEmail];
+      }
+
+      
+      saveUserProgress() {
+        const userProgressData = JSON.parse(localStorage.getItem('userProgress')) || {};
+        userProgressData[this.userEmail] = {
+          currentLevel: this.currentLevel,
+          completedLevels: this.user.completedLevels || [],
+          lastPlayed: new Date().toDateString()
+        };
+        localStorage.setItem('userProgress', JSON.stringify(userProgressData));
+        
+        // Also update the main user object
+        localStorage.setItem('currentLevel', this.currentLevel);
+      }
+
+      // Initialize progress for new user
+      initializeUserProgress() {
+        const userProgressData = JSON.parse(localStorage.getItem('userProgress')) || {};
+        userProgressData[this.userEmail] = {
+          currentLevel: 0,
+          completedLevels: [],
+          lastPlayed: new Date().toDateString()
+        };
+        localStorage.setItem('userProgress', JSON.stringify(userProgressData));
+        
+        // Initialize main user object
+        this.user.completedLevels = [];
+        this.user.memoryScore = 0;
+        this.user.speed = 0;
+        this.user.dayStreak = 0;
+        this.user.lastPlayed = new Date().toDateString();
+        localStorage.setItem('user', JSON.stringify(this.user));
+        localStorage.setItem('currentLevel', 0);
+      }
+
+      initializeGame() {
+        this.updateLevelDisplay();
+        this.createBoard();
+        this.setupEventListeners();
+      }
+
+      updateLevelDisplay() {
+        document.getElementById('currentLevel').textContent = this.currentLevel + 1;
+        document.getElementById('totalPairs').textContent = this.levels[this.currentLevel].pairs;
+        document.getElementById('pairsCount').textContent = '0';
+        document.getElementById('timerCount').textContent = this.levels[this.currentLevel].time;
+        document.getElementById('timerCount').style.color = '#ff6b9d';
+      }
+
+      async createBoard() {
+        const board = document.getElementById('gameBoard');
+        board.innerHTML = '';
+        
+        const level = this.levels[this.currentLevel];
+        this.totalPairs = level.pairs;
+        
+        // Set grid layout based on level
+        if (level.grid === '2x4') {
+          board.style.gridTemplateColumns = 'repeat(4, 1fr)';
+          board.style.maxWidth = '400px';
+        } else if (level.grid === '3x4') {
+          board.style.gridTemplateColumns = 'repeat(4, 1fr)';
+          board.style.maxWidth = '500px';
+        } else if (level.grid === '4x4') {
+          board.style.gridTemplateColumns = 'repeat(4, 1fr)';
+          board.style.maxWidth = '500px';
+        } else if (level.grid === '4x5') {
+          board.style.gridTemplateColumns = 'repeat(5, 1fr)';
+          board.style.maxWidth = '600px';
+        } else if (level.grid === '4x6') {
+          board.style.gridTemplateColumns = 'repeat(6, 1fr)';
+          board.style.maxWidth = '700px';
+        }
+
+        // Generate card pairs
+        const imageUrls = await this.generateImageUrls(level.pairs);
+        this.cards = [...imageUrls, ...imageUrls];
+        this.shuffleCards();
+
+        // Create card elements
+        this.cards.forEach((imageUrl, index) => {
+          const card = document.createElement('div');
+          card.className = 'memory-card';
+          card.dataset.index = index;
+          card.dataset.image = imageUrl;
+          
+          card.innerHTML = `
+            <div class="card-inner">
+              <div class="card-front">
+                <img src="${imageUrl}" alt="Card ${index}" onerror="this.src='https://picsum.photos/100/100?random=${index}'">
+              </div>
+              <div class="card-back">
+                <i class="fas fa-brain"></i>
+              </div>
+            </div>
+          `;
+          
+          card.addEventListener('click', () => this.flipCard(card));
+          board.appendChild(card);
+        });
+
+        this.matchedPairs = 0;
+        this.flippedCards = [];
+        this.gameStarted = false;
+        
+        // Reset timer display
+        document.getElementById('timerCount').textContent = level.time;
+        document.getElementById('timerCount').style.color = '#ff6b9d';
+      }
+
+      async generateImageUrls(count) {
+        const urls = [];
+        for (let i = 0; i < count; i++) {
+          // Use Picsum photos for variety
+          const uniqueId = Date.now() + i;
+          urls.push(`https://picsum.photos/100/100?random=${uniqueId}`);
+        }
+        return urls;
+      }
+
+      shuffleCards() {
+        for (let i = this.cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+        }
+      }
+
+      flipCard(card) {
+        if (!this.gameStarted) return;
+        if (this.flippedCards.length >= 2) return;
+        if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+        card.classList.add('flipped');
+        this.flippedCards.push(card);
+
+        if (this.flippedCards.length === 2) {
+          this.checkMatch();
+        }
+      }
+
+      checkMatch() {
+        const [card1, card2] = this.flippedCards;
+        const image1 = card1.dataset.image;
+        const image2 = card2.dataset.image;
+
+        if (image1 === image2) {
+          // Match found
+          card1.classList.add('matched');
+          card2.classList.add('matched');
+          this.matchedPairs++;
+          document.getElementById('pairsCount').textContent = this.matchedPairs;
+          
+          this.flippedCards = [];
+          
+          // Check if level is complete
+          if (this.matchedPairs === this.totalPairs) {
+            this.levelComplete();
+          }
+        } else {
+          // No match
+          setTimeout(() => {
+            card1.classList.remove('flipped');
+            card2.classList.remove('flipped');
+            this.flippedCards = [];
+          }, 1000);
+        }
+      }
+
+      startLevel() {
+        if (this.gameStarted) return;
+        
+        this.gameStarted = true;
+        this.startTimer();
+        document.getElementById('gameMessage').textContent = 'Find all matching pairs!';
+        document.getElementById('gameMessage').className = 'game-message';
+      }
+
+      startTimer() {
+        this.timeLeft = this.levels[this.currentLevel].time;
+        document.getElementById('timerCount').textContent = this.timeLeft;
+        
+        this.timer = setInterval(() => {
+          this.timeLeft--;
+          document.getElementById('timerCount').textContent = this.timeLeft;
+          
+          if (this.timeLeft <= 10) {
+            document.getElementById('timerCount').style.color = '#ff0000';
+          }
+          
+          if (this.timeLeft <= 0) {
+            this.timeUp();
+          }
+        }, 1000);
+      }
+
+      levelComplete() {
+        clearInterval(this.timer);
+        document.getElementById('gameMessage').textContent = `🎉 Level ${this.currentLevel + 1} Complete!`;
+        document.getElementById('gameMessage').className = 'game-message success';
+        
+        // Update user progress
+        this.updateUserProgress();
+        
+        setTimeout(() => {
+          if (this.currentLevel < this.levels.length - 1) {
+            this.currentLevel++;
+            this.saveUserProgress();
+            this.createBoard();
+            this.updateLevelDisplay();
+            document.getElementById('gameMessage').textContent = `Level ${this.currentLevel + 1} ready! Click Start to begin.`;
+          } else {
+            document.getElementById('gameMessage').textContent = '🎊 All Levels Completed! You are a Memory Master!';
+            
+            this.initializeUserProgress();
+          }
+        }, 2000);
+      }
+
+      timeUp() {
+        clearInterval(this.timer);
+        this.gameStarted = false;
+        
+        document.getElementById('gameMessage').textContent = '⏰ Time\'s up! Level failed.';
+        document.getElementById('gameMessage').className = 'game-message error';
+        
+        
+        this.saveUserProgress();
+        
+        
+        setTimeout(() => {
+          this.redirectToChallenge();
+        }, 2000);
+      }
+
+      redirectToChallenge() {
+        // Redirect to heart challenge to unlock the current level
+        window.location.href = `heart-challenge.html?returnLevel=${this.currentLevel + 1}`;
+      }
+
+      async updateUserProgress() {
+        try {
+          const token = localStorage.getItem('token');
+          const user = JSON.parse(localStorage.getItem('user'));
+          
+          if (token && user) {
+            // Update completed levels
+            if (!user.completedLevels.includes(this.currentLevel + 1)) {
+              user.completedLevels.push(this.currentLevel + 1);
+              localStorage.setItem('user', JSON.stringify(user));
+            }
+            
+            // Update user-specific progress
+            this.saveUserProgress();
+            
+            const response = await fetch('/api/leaderboard/update-score', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                userId: user.id,
+                totalScore: (user.totalScore || 0) + (this.currentLevel + 1) * 10,
+                levelsUnlocked: Math.max(user.levelsUnlocked || 1, this.currentLevel + 1)
+              })
+            });
+            
+            if (response.ok) {
+              console.log('Progress updated successfully for user:', this.userEmail);
+            }
+          }
+        } catch (error) {
+          console.error('Error updating progress:', error);
+        }
+      }
+
+      restartLevel() {
+        clearInterval(this.timer);
+        this.gameStarted = false;
+        this.matchedPairs = 0;
+        this.flippedCards = [];
+        document.getElementById('timerCount').textContent = this.levels[this.currentLevel].time;
+        document.getElementById('timerCount').style.color = '#ff6b9d';
+        document.getElementById('pairsCount').textContent = '0';
+        document.getElementById('gameMessage').textContent = 'Level restarted. Click Start to begin.';
+        document.getElementById('gameMessage').className = 'game-message';
+        
+        // Recreate the board with same level
+        this.createBoard();
+      }
+
+      setupEventListeners() {
+        document.getElementById('startBtn').addEventListener('click', () => this.startLevel());
+        document.getElementById('resetBtn').addEventListener('click', () => this.restartLevel());
+      }
+    }
+
+    // Initialize the game when page loads
+    window.addEventListener('load', () => {
+      window.memoryGame = new MemoryGame();
+    });
+  </script>
+</body>
+</html>

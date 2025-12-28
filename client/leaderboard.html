@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroPulse - Leaderboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    body {
+      background: url('assets/images/background.png') no-repeat center center fixed;
+      background-size: cover;
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Neue', 'Bubblegum Sans', 'Poppins', cursive;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  
+  <div style="width: 90%; max-width: 1200px; background: rgba(255, 255, 255, 0.95); border-radius: 25px; border: 4px solid #00b4ff; box-shadow: 0 10px 0 #0066cc, 0 15px 30px rgba(0, 0, 0, 0.3); padding: 30px; position: relative; overflow: hidden;">
+    
+    <div style="text-align: center; margin-bottom: 30px;">
+      <h1 style="font-size: 2.5rem; font-weight: 900; background: linear-gradient(135deg, #ff6b9d, #00e5ff, #ffd700, #00b4ff); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 8px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);">LEADERBOARD</h1>
+      <p style="font-size: 1.1rem; color: #0066cc; margin-bottom: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0.5px 0.5px 0 white;">Level Progress • Player Rankings</p>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; background: rgba(255, 255, 255, 0.98); border-radius: 15px; overflow: hidden; box-shadow: 0 5px 0 #0066cc, 0 8px 20px rgba(0, 0, 0, 0.2);">
+      <thead>
+        <tr style="background: linear-gradient(135deg, #ff6b9d, #ff8eb4);">
+          <th style="padding: 15px; text-align: center; color: white; font-size: 1.2rem; border-bottom: 3px solid #ff4785; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">Rank</th>
+          <th style="padding: 15px; text-align: center; color: white; font-size: 1.2rem; border-bottom: 3px solid #ff4785; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">Player</th>
+          <th style="padding: 15px; text-align: center; color: white; font-size: 1.2rem; border-bottom: 3px solid #ff4785; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">Score</th>
+          <th style="padding: 15px; text-align: center; color: white; font-size: 1.2rem; border-bottom: 3px solid #ff4785; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">Levels</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard-table" style="background: rgba(255, 255, 255, 0.95);">
+        <tr>
+          <td colspan="4" style="padding: 20px; text-align: center; color: #666; font-weight: 700;">
+            Loading leaderboard...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="text-align: center;">
+      <button onclick="window.location.href='index.html'" style="background: linear-gradient(135deg, #ff6b9d, #ff8eb4); color: white; border: none; border-radius: 25px; padding: 12px 40px; font-size: 1rem; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 1.5px; box-shadow: 0 5px 0 #ff4785, 0 8px 15px rgba(255, 107, 157, 0.3);">
+        <i class="fas fa-home"></i> Back to Home
+      </button>
+      <button onclick="refreshLeaderboard()" style="background: linear-gradient(135deg, #00b4ff, #00e5ff); color: white; border: none; border-radius: 25px; padding: 12px 40px; font-size: 1rem; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 1.5px; box-shadow: 0 5px 0 #0066cc, 0 8px 15px rgba(0, 180, 255, 0.3); margin-left: 15px;">
+        <i class="fas fa-sync-alt"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Load leaderboard data from backend API
+    async function loadLeaderboard() {
+      try {
+        const response = await fetch('/api/leaderboard');
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch leaderboard');
+        }
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          displayLeaderboard(result.leaderboard);
+        } else {
+          throw new Error(result.message);
+        }
+        
+      } catch (error) {
+        console.error('Error loading leaderboard:', error);
+        // Fallback to local storage if API fails
+        loadLocalLeaderboard();
+      }
+    }
+
+    // Display leaderboard data
+    function displayLeaderboard(leaderboardData) {
+      const tbody = document.getElementById('leaderboard-table');
+      tbody.innerHTML = '';
+      
+      if (leaderboardData && leaderboardData.length > 0) {
+        const currentUser = JSON.parse(localStorage.getItem('user')) || {};
+        
+        leaderboardData.forEach((player, index) => {
+          const row = document.createElement('tr');
+          
+          // Highlight current user
+          const isCurrentUser = currentUser.email && player.player === currentUser.fullName;
+          const rowStyle = isCurrentUser ? 'background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(255, 215, 0, 0.08)); border-left: 4px solid #ffd700; font-weight: 900;' : '';
+          
+          // Rank styling
+          let rankStyle = '';
+          if (index === 0) rankStyle = 'color: #ffd700; text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);';
+          else if (index === 1) rankStyle = 'color: #c0c0c0; text-shadow: 0 0 5px rgba(192, 192, 192, 0.5);';
+          else if (index === 2) rankStyle = 'color: #cd7f32; text-shadow: 0 0 5px rgba(205, 127, 50, 0.5);';
+          
+          row.innerHTML = `
+            <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 900; ${rankStyle} ${rowStyle}">
+              ${player.rank}
+              ${index === 0 ? ' 👑' : ''}
+              ${isCurrentUser ? ' <i class="fas fa-user" style="color: #ffd700;"></i>' : ''}
+            </td>
+            <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 700; color: #ff6b9d; ${rowStyle}">
+              ${player.player}
+              ${isCurrentUser ? ' <span style="color: #ffd700;">(You)</span>' : ''}
+            </td>
+            <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 700; color: #0066cc; ${rowStyle}">
+              ${player.score}
+            </td>
+            <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 900; color: #00e5ff; font-size: 1.3rem; ${rowStyle}">
+              ${player.levelsUnlocked}
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } else {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="padding: 20px; text-align: center; color: #666; font-weight: 700;">
+              No players found. Be the first to play the game!
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    // Fallback to local storage if API is not available
+    function loadLocalLeaderboard() {
+      try {
+        const leaderboardData = generateLocalLeaderboardData();
+        const tbody = document.getElementById('leaderboard-table');
+        tbody.innerHTML = '';
+        
+        if (leaderboardData && leaderboardData.length > 0) {
+          leaderboardData.forEach((player, index) => {
+            const row = document.createElement('tr');
+            const isCurrentUser = player.isCurrentUser;
+            const rowStyle = isCurrentUser ? 'background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(255, 215, 0, 0.08)); border-left: 4px solid #ffd700; font-weight: 900;' : '';
+            
+            let rankStyle = '';
+            if (index === 0) rankStyle = 'color: #ffd700;';
+            else if (index === 1) rankStyle = 'color: #c0c0c0;';
+            else if (index === 2) rankStyle = 'color: #cd7f32;';
+            
+            row.innerHTML = `
+              <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 900; ${rankStyle} ${rowStyle}">
+                ${index + 1}
+                ${index === 0 ? ' 👑' : ''}
+                ${isCurrentUser ? ' <i class="fas fa-user" style="color: #ffd700;"></i>' : ''}
+              </td>
+              <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 700; color: #ff6b9d; ${rowStyle}">
+                ${player.player}
+                ${isCurrentUser ? ' <span style="color: #ffd700;">(You)</span>' : ''}
+              </td>
+              <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 700; color: #0066cc; ${rowStyle}">
+                ${player.score || 0}
+              </td>
+              <td style="padding: 12px; text-align: center; border-bottom: 1px solid #00b4ff; font-weight: 900; color: #00e5ff; font-size: 1.3rem; ${rowStyle}">
+                ${player.levelsUnlocked || 1}
+              </td>
+            `;
+            tbody.appendChild(row);
+          });
+        } else {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" style="padding: 20px; text-align: center; color: #ff6b9d; font-weight: 700;">
+                Using local data. Start playing to see your progress!
+              </td>
+            </tr>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading local leaderboard:', error);
+        const tbody = document.getElementById('leaderboard-table');
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="padding: 20px; text-align: center; color: #ff6b9d; font-weight: 700;">
+              Error loading leaderboard. Please try again.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    // Generate local leaderboard data
+    function generateLocalLeaderboardData() {
+      const leaderboard = [];
+      const currentUser = JSON.parse(localStorage.getItem('user')) || {};
+      
+      // Add current user
+      if (currentUser.fullName) {
+        const userProgress = JSON.parse(localStorage.getItem('userProgress')) || {};
+        const userData = userProgress[currentUser.email] || {};
+        
+        leaderboard.push({
+          player: currentUser.fullName,
+          score: currentUser.totalScore || 0,
+          levelsUnlocked: userData.currentLevel !== undefined ? userData.currentLevel + 1 : 1,
+          isCurrentUser: true
+        });
+      }
+      
+      return leaderboard;
+    }
+
+    // Refresh leaderboard
+    function refreshLeaderboard() {
+      loadLeaderboard();
+      // Show refresh feedback
+      const refreshBtn = document.querySelector('button[onclick="refreshLeaderboard()"]');
+      const originalHtml = refreshBtn.innerHTML;
+      refreshBtn.innerHTML = '<i class="fas fa-check"></i> Refreshed!';
+      refreshBtn.disabled = true;
+      
+      setTimeout(() => {
+        refreshBtn.innerHTML = originalHtml;
+        refreshBtn.disabled = false;
+      }, 1500);
+    }
+
+    // Load leaderboard when page opens
+    document.addEventListener('DOMContentLoaded', function() {
+      loadLeaderboard();
+    });
+  </script>
+</body>
+</html>
